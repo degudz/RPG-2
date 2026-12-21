@@ -1,1 +1,22 @@
-
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: cargo install cargo-apk --locked
+      - name: Buat kunci tanda tangan
+        run: >
+          keytool -genkeypair -keystore release.jks -storepass android -keypass android
+          -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Launcher"
+      - name: Compile APK
+        env:
+          CARGO_APK_RELEASE_KEYSTORE: ${{ github.workspace }}/release.jks
+          CARGO_APK_RELEASE_KEYSTORE_PASSWORD: android
+        run: cargo apk build --release --lib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-apk
+          path: target/release/apk/
